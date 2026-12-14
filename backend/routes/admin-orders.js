@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
              o.total_amount, o.payment_method, o.currency, o.status, o.created_at, o.updated_at,
              o.delivery_estimated_from,o.delivery_estimated_to,
              (SELECT COUNT(*)::int FROM order_items oi WHERE oi.order_id=o.id) AS item_count,
-             (SELECT COALESCE(json_agg(preview),'[]'::json) FROM (SELECT oi.product_id,oi.quantity,COALESCE(NULLIF(oi.product_name_en,''),p.name_en) AS product_name_en,oi.product_name_ar,oi.variant_name_en,oi.variant_name_ar,p.slug AS product_slug,(p.status='ACTIVE' AND p.deleted_at IS NULL) AS product_live,COALESCE(v.image_url,(SELECT pi.cloudinary_url FROM product_images pi WHERE pi.product_id=p.id AND pi.cloudinary_url IS NOT NULL ORDER BY image_order,pi.id LIMIT 1)) AS image_url FROM order_items oi JOIN products p ON p.id=oi.product_id LEFT JOIN product_variants v ON v.id=oi.variant_id WHERE oi.order_id=o.id ORDER BY oi.id LIMIT 3) preview) AS items,
+             (SELECT COALESCE(json_agg(preview),'[]'::json) FROM (SELECT oi.product_id,oi.quantity,COALESCE(NULLIF(oi.product_name_en,''),p.name_en) AS product_name_en,oi.product_name_ar,oi.variant_name_en,oi.variant_name_ar,p.slug AS product_slug,(p.status='ACTIVE' AND p.deleted_at IS NULL) AS product_live,COALESCE(oi.product_image_url,v.image_url,(SELECT pi.cloudinary_url FROM product_images pi WHERE pi.product_id=p.id AND pi.cloudinary_url IS NOT NULL ORDER BY image_order,pi.id LIMIT 1)) AS image_url FROM order_items oi JOIN products p ON p.id=oi.product_id LEFT JOIN product_variants v ON v.id=oi.variant_id WHERE oi.order_id=o.id ORDER BY oi.id LIMIT 3) preview) AS items,
              CASE WHEN o.payment_method='COD' THEN CASE WHEN EXISTS(SELECT 1 FROM cash_transactions ct WHERE ct.order_id=o.id AND ct.kind='COLLECTION') THEN 'COLLECTED' ELSE 'UNPAID' END ELSE (SELECT p.status FROM payments p WHERE p.order_id=o.id ORDER BY p.id DESC LIMIT 1) END as payment_status
       FROM orders o
       WHERE 1=1
@@ -126,7 +126,7 @@ router.get('/:orderNumber', async (req, res) => {
     const { rows: itemRows } = await pool.query(`
       SELECT oi.product_name_ar, oi.product_name_en, oi.variant_id, oi.variant_name_en, oi.variant_name_ar, oi.product_id, p.sku,p.slug AS product_slug,(p.status='ACTIVE' AND p.deleted_at IS NULL) AS product_live,p.name_en AS product_name, oi.quantity, oi.price_at_purchase,
              (oi.quantity * oi.price_at_purchase) AS line_total,
-             COALESCE((SELECT image_url FROM product_variants WHERE id=oi.variant_id),(SELECT cloudinary_url FROM product_images pi WHERE pi.product_id = p.id AND cloudinary_url IS NOT NULL ORDER BY image_order,pi.id LIMIT 1)) as image_url
+             COALESCE(oi.product_image_url,(SELECT image_url FROM product_variants WHERE id=oi.variant_id),(SELECT cloudinary_url FROM product_images pi WHERE pi.product_id = p.id AND cloudinary_url IS NOT NULL ORDER BY image_order,pi.id LIMIT 1)) as image_url
       FROM order_items oi
       JOIN products p ON oi.product_id = p.id
       WHERE oi.order_id = $1
