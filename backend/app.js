@@ -16,6 +16,12 @@ function createApp({ localPreview = false } = {}) {
     if (preview) app.use('/__preview/media', express.static(require('./services/media').previewDirectory, { dotfiles: 'deny', index: false }));
     if (preview) app.get('/__preview/mobile', (req, res) => res.sendFile(path.resolve(__dirname, '../tests/preview-mobile.html')));
     app.use((req,res,next)=>{res.set('Cache-Control','no-cache');next()});
+    app.use((req,res,next)=>{
+        const state=require('../config/storefront-state.cjs');
+        if(!state.maintenance||state.allowsPath(req.path))return next();
+        const lang=['en','ar'].includes(req.query.lang)?req.query.lang:req.path.startsWith('/en')?'en':'ar';
+        res.status(503).set({'Cache-Control':'no-store','Retry-After':'86400','Content-Language':lang}).type('html').send(require('./views/maintenance')(lang));
+    });
     app.use(require('./routes/seo'));
     const root = path.resolve(__dirname, '../', process.env.SERVE_DIST === '1' ? 'dist' : 'frontend/mikyaj-demo');
     app.get(['/admin', '/admin/', '/admin/login'], (req, res) => res.redirect('/admin/login.html'));

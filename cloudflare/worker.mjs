@@ -1,3 +1,4 @@
+import storefrontState from '../config/storefront-state.cjs';
 const BACKEND_ORIGIN = 'https://mikyaj-backend.onrender.com';
 
 const BACKEND_PAGES = new Set([
@@ -55,6 +56,21 @@ async function proxyToBackend(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (storefrontState.maintenance) {
+      const headers={'Cache-Control':'no-store','Retry-After':'86400'};
+      if (request.method==='POST' && /^\/api\/checkout\/?$/.test(url.pathname)) {
+        return Response.json({error:'The store is under maintenance. Please check back after 2–3 working days.',code:'STORE_MAINTENANCE'},{status:503,headers});
+      }
+      if (!storefrontState.allowsPath(url.pathname)) {
+        const chosen=url.searchParams.get('lang');
+        const lang=['en','ar'].includes(chosen)?chosen:url.pathname.startsWith('/en')?'en':'ar';
+        const page=await env.ASSETS.fetch(new URL('/maintenance.html',url));
+        return new Response(request.method==='HEAD'?null:(await page.text()).replace('__LANG__',lang),{
+          status:503,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Language':lang}
+        });
+      }
+    }
 
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       return Response.redirect(new URL('/admin/login.html', url), 302);
