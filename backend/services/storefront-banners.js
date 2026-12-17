@@ -27,7 +27,14 @@ function clean(body, publish = false) {
     return value;
 }
 async function state(connection=db) { const value=await getSettings('banners',connection); return {revision:Number(value.revision||0),items:Array.isArray(value.items)?value.items:[]}; }
-async function publicBanners(connection=db) { return (await state(connection)).items.filter(item=>item.published).map(item=>({id:item.id,...item.published})).sort((a,b)=>b.priority-a.priority); }
+function publicCopy(item) {
+    const banner={id:item.id,...item.published};
+    if(!require('../../config/storefront-state.cjs').cashOnDelivery){
+        for(const key of ['seo_description_en','seo_description_ar'])if(banner[key])banner[key]=banner[key].replace(/\bCash on delivery(?: available)?\.?\s*/gi,'').replace(/الدفع عند الاستلام(?: متاح)?(?:\s*و|\s*[.،,]\s*)?/g,'').trim();
+    }
+    return banner;
+}
+async function publicBanners(connection=db) { return (await state(connection)).items.filter(item=>item.published).map(publicCopy).sort((a,b)=>b.priority-a.priority); }
 async function mutate(req, operation) {
     const client=await db.pool.connect();
     try {

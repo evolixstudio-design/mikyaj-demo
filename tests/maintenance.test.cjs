@@ -27,6 +27,14 @@ test('checkout rejects new orders during maintenance, and COD stays disabled aft
  assert.equal((await request(app).post('/api/checkout').send(body)).status,409);
  const home=await request(app).get('/en/');assert.doesNotMatch(home.text,/Cash on delivery|الدفع عند الاستلام/i);state.maintenance=true;
 });
+test('saved hero banner descriptions cannot reintroduce COD promotions',async()=>{
+ const published={placement:'hero',priority:0,seo_description_en:'Shop at Mikyaj. Cash on delivery. Free Kuwait delivery on orders of 10 KWD or more.',seo_description_ar:'تسوقي من مكياج الكويت. الدفع عند الاستلام وتوصيل مجاني للطلبات بقيمة 10 د.ك أو أكثر.'};
+ await require('../backend/services/commerce-settings').setSettings('banners',{revision:1,items:[{id:'maintenance-test',published}]});
+ const [banner]=await require('../backend/services/storefront-banners').publicBanners();
+ assert.equal(banner.seo_description_en,'Shop at Mikyaj. Free Kuwait delivery on orders of 10 KWD or more.');
+ assert.equal(banner.seo_description_ar,'تسوقي من مكياج الكويت. توصيل مجاني للطلبات بقيمة 10 د.ك أو أكثر.');
+ const saved=await require('../backend/services/storefront-banners').state();assert.deepEqual(saved.items[0].published,published);
+});
 test('Cloudflare also blocks stale checkout pages and raw HTML without forwarding to the origin',async()=>{
  const template=fs.readFileSync('frontend/mikyaj-demo/maintenance.html','utf8');
  const env={ASSETS:{fetch:async input=>new Response(new URL(input.url||input).pathname==='/maintenance.html'?template:'asset')}};
