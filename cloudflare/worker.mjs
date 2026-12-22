@@ -72,6 +72,10 @@ export default {
       }
     }
 
+    if (storefrontState.whatsappCheckout && request.method==='POST' && /^\/api\/checkout\/?$/.test(url.pathname)) {
+      return Response.json({error:'Continue from your cart on WhatsApp to confirm your order.',code:'WHATSAPP_CHECKOUT'},{status:409,headers:{'Cache-Control':'no-store'}});
+    }
+
     if (url.pathname === '/admin' || url.pathname === '/admin/') {
       return Response.redirect(new URL('/admin/login.html', url), 302);
     }

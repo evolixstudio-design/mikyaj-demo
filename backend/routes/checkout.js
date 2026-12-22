@@ -9,7 +9,7 @@ function trackingToken(order,key){const secret=process.env.ORDER_TRACKING_SECRET
 router.post('/',require('../middleware/rate-limit')(15,60000),async(req,res,next)=>{
  let client;let order,paymentId,token;
  try{
- res.set('Cache-Control','no-store');if(require('../../config/storefront-state.cjs').maintenance)return res.status(503).set('Retry-After','86400').json({error:'The store is under maintenance. Please check back after 2–3 working days.',code:'STORE_MAINTENANCE'});const b=req.body;
+ res.set('Cache-Control','no-store');if(require('../../config/storefront-state.cjs').maintenance)return res.status(503).set('Retry-After','86400').json({error:'The store is under maintenance. Please check back after 2–3 working days.',code:'STORE_MAINTENANCE'});if(require('../../config/storefront-state.cjs').whatsappCheckout)return res.status(409).json({error:'Continue from your cart on WhatsApp to confirm your order.',code:'WHATSAPP_CHECKOUT'});const b=req.body;
  if(typeof b.idempotencyKey!=='string'||!/^[a-zA-Z0-9-]{20,100}$/.test(b.idempotencyKey))fail('Invalid checkout key.');
  const checkoutSettings=await getSettings('checkout');
  if(checkoutSettings.guest_enabled===false&&!req.customer)fail('Please sign in before checkout.',401);
