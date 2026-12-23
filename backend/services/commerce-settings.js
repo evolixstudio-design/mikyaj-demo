@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const db = require('../db');
 const storefrontState=require('../../config/storefront-state.cjs');
 const DEFAULTS = {
- delivery: {free_threshold:10,fee:1,enabled:true,areas:[],require_area_match:true},
+ delivery: {free_threshold:25,fee:1,enabled:true,areas:[],require_area_match:true},
  payments: {provider:'none',enabled:false,cod_enabled:false,mode:'sandbox'},
  social: {instagram:'https://www.instagram.com/mikyajkw/'},
  contact: {whatsapp:'96566232231',email:'',delivery_en:'',delivery_ar:'',returns_en:'',returns_ar:''}
