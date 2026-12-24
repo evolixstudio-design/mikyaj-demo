@@ -3,15 +3,15 @@
 .rose-hero[dir=rtl],.beauty-home[dir=rtl]{--headline:Tahoma,Arial,sans-serif}
 body[data-page=home] .header-main .wordmark{color:var(--brand)}
 body[data-page=home] .delivery-area-bar{background:#fbf8f5}
-body[data-page=home] .delivery-area-bar .phone-highlight{background:none;border:0;color:var(--brand)!important;min-height:36px;padding:0}
+body:is([data-page=home],[data-page=product],[data-page=shop]) .delivery-area-bar .phone-highlight{background:none;border:0;color:var(--brand)!important;min-height:36px;padding:0}
 body[data-page=home] .delivery-area-bar>.container{padding-block:0;min-height:44px}
-body[data-page=home] .delivery-selector{min-height:44px;min-width:0}
-body[data-page=home] .delivery-area-bar .phone-highlight{gap:5px;min-height:44px;flex-shrink:0}
-body[data-page=home] .delivery-area-bar .phone-highlight svg{width:19px;height:19px;color:#13794a;stroke:none}
-body[data-page=home] [data-delivery-label]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:is([data-page=home],[data-page=product],[data-page=shop]) .delivery-selector{min-height:44px;min-width:0}
+body:is([data-page=home],[data-page=product],[data-page=shop]) .delivery-area-bar .phone-highlight{gap:5px;min-height:44px;flex-shrink:0}
+body:is([data-page=home],[data-page=product],[data-page=shop]) .delivery-area-bar .phone-highlight svg{width:19px;height:19px;color:#13794a;stroke:none}
+body:is([data-page=home],[data-page=product],[data-page=shop]) [data-delivery-label]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1460px){
- body[data-page=home]:has(.delivery-area-bar .phone-highlight) .whatsapp-widget{display:none}
- body[data-page=home] .delivery-area-bar>.container{gap:6px}
+ body:is([data-page=home],[data-page=product],[data-page=shop]):has(.delivery-area-bar .phone-highlight svg) .whatsapp-widget{display:none}
+ body:is([data-page=home],[data-page=product],[data-page=shop]) .delivery-area-bar>.container{gap:6px}
 }
 body[data-page=home] .header-actions button{min-height:44px}
 .rose-hero{margin-block:20px 0;overflow:hidden;container-type:inline-size}
