@@ -1,0 +1,71 @@
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict'),request=require('supertest');
+const {randomUUID}=require('node:crypto');
+const publicPath='/api/store/whatsapp-requests',adminPath='/api/manage/orders/whatsapp';
+let f,api,admin;
+before(async()=>{
+ f=await require('./isolated-db.cjs').setup();
+ Object.assign(require('../config/storefront-state.cjs'),{cashOnDelivery:false,whatsappCheckout:true});
+ api=request(require('../backend/app').createApp());
+ const {body}=await api.post('/api/admin/auth/login').send({email:'admin@example.test',password:'TestPassword123!'}).expect(200);
+ admin={Authorization:'Bearer '+body.token};
+ await f.db.query('UPDATE products SET inventory_quantity=12 WHERE id=1');
+});
+after(()=>f?.close());
+const customer={area:'Salmiya',name:'Example',phone:'55551234'};
+const bag=()=>({key:randomUUID(),items:[{productId:1,qty:2,price:3}]});
+const stock=async()=> (await f.db.query('SELECT inventory_quantity FROM products WHERE id=1')).rows[0].inventory_quantity;
+test('WhatsApp draft keeps its code across retries, no order, customer or inventory change',async()=>{
+ const b=bag(),ref=(await api.post(publicPath).send(b).expect(200)).body.reference;
+ assert.match(ref,/^MK-[A-Z2-9]{8}$/);
+ assert.equal((await api.post(publicPath).send(b).expect(200)).body.reference,ref);
+ await api.post(publicPath).send({...b,items:[{...b.items[0],qty:4}]}).expect(409);
+ await api.post(publicPath).send({...bag(),items:[{...b.items[0],price:0.001}]}).expect(409);
+ await api.get(adminPath+'/'+ref).expect(401);
+ await api.post(adminPath+'/'+ref).send(customer).expect(401);
+ await api.get(adminPath+'/MK-22222222').set(admin).expect(404);
+ assert.equal((await f.db.query('SELECT count(*)::int n FROM orders')).rows[0].n,0);
+ assert.equal(await stock(),12);
+ const cart=await import('../frontend/mikyaj-demo/js/whatsapp-cart.mjs');
+ for(const lang of ['en','ar']){
+  const {href,message}=cart.cartWhatsApp([{...b.items[0],slug:'rose',name_en:'Rose'}],{},lang,ref);
+  assert.ok(message.split('\n')[0].includes(ref));assert.equal(new URL(href).searchParams.get('text'),message);
+ }
+});
+test('confirmed orders resist stale quotes and duplicate submits, reserve once and restore stock on cancellation',async()=>{
+ const b=bag(),ref=(await api.post(publicPath).send(b)).body.reference;
+ const path=adminPath+'/'+ref.toLowerCase().replace('-','');
+ const review=(await api.post(path+'/preview').set(admin).send(customer).expect(200)).body;
+ assert.equal(review.quote.total,'8.000');
+ const submit={...customer,status:'CONFIRMED',revision:review.revision};
+ await api.post(path).set(admin).send({...submit,area:'Khiran'}).expect(409);
+ await api.post(path).set(admin).send({...submit,status:'DELIVERED'}).expect(400);
+ assert.equal(await stock(),12);
+ const saved=await Promise.all([1,2].map(()=>api.post(path).set(admin).send(submit)));
+ assert.deepEqual(saved.map(r=>r.status).sort(),[200,201]);
+ const num=saved[0].body.order_number;
+ assert.equal(saved[1].body.order_number,num);assert.equal(await stock(),10);
+ assert.equal((await api.post(publicPath).send(b)).body.recorded,true);
+ const result=(await api.get('/api/admin/orders?search='+ref).set(admin).expect(200)).body.orders;
+ assert.equal(result.length,1);assert.equal(result[0].payment_status,'EXTERNAL');
+ assert.equal(result[0].status,'CONFIRMED');assert.equal(result[0].whatsapp_reference,ref);
+ const detail=(await api.get('/api/admin/orders/'+num).set(admin).expect(200)).body;
+ assert.equal(detail.consistency,null);assert.equal(detail.order.total_amount,'8.000');
+ await api.get('/api/store/orders/'+num).set('x-order-token',ref).expect(404);
+ await api.post('/api/admin/orders/'+num+'/cancel').set(admin).send({reason:'Test cancellation'}).expect(200);
+ assert.equal(await stock(),12);
+});
+test('handover records one delivered order without claiming payment, and counts it once',async()=>{
+ const b=bag();b.items[0].qty=9;
+ const path=adminPath+'/'+(await api.post(publicPath).send(b)).body.reference;
+ const {revision,quote}= (await api.post(path+'/preview').set(admin).send(customer)).body;
+ assert.equal(quote.delivery_fee,'0.000');
+ const result=(await api.post(path).set(admin).send({...customer,revision,status:'DELIVERED',handed_over:true}).expect(201)).body;
+ assert.equal(result.status,'DELIVERED');assert.equal(await stock(),3);
+ assert.equal((await api.get(path).set(admin)).body.order_number,result.order_number);
+ const order=(await f.db.query('SELECT * FROM orders WHERE order_number=$1',[result.order_number])).rows[0];
+ const receipt=await require('../backend/services/order-documents').document(order);
+ assert.match(receipt.html,/Payment handled separately/);assert.doesNotMatch(receipt.html,/Amount to collect|undefined|Payment due/);
+ assert.equal((await f.db.query('SELECT count(*)::int n FROM payments')).rows[0].n,0);
+ assert.deepEqual((await api.get(adminPath).set(admin)).body,{requests:3,recorded:1,delivered:1});
+});

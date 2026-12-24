@@ -33,12 +33,12 @@ test('optimistic revisions prevent lost changes; validation rejects unsafe links
  assert.equal((await request(app).post('/api/manage/content/banners/'+id+'/publish').set(admin).send({revision})).status,400);
  assert.ok((await request(app).get('/api/store/config')).body.banners[0].image_alt_ar);
 });
-test('only one hero is published; unpublish restores the welcome artwork and keeps designs editable',async()=>{
+test('only one hero is published; unpublish restores the default artwork and keeps designs editable',async()=>{
  const next=await request(app).post('/api/manage/content/banners').set(admin).send({...draft(),title_en:'New hero',revision});assert.equal(next.status,201);revision=next.body.revision;const second=next.body.banner.id;
  const published=await request(app).post('/api/manage/content/banners/'+second+'/publish').set(admin).send({revision});assert.equal(published.status,200);revision=published.body.revision;
  assert.equal((await request(app).get('/api/store/config')).body.banners.filter(b=>b.placement==='hero').length,1);
  const unpublished=await request(app).post('/api/manage/content/banners/'+second+'/unpublish').set(admin).send({revision});assert.equal(unpublished.status,200);revision=unpublished.body.revision;
- assert.equal((await request(app).get('/api/store/config')).body.banners.length,0);const html=(await request(app).get('/en/')).text;assert.match(html,/hero-welcome-1600\.webp/);assert.doesNotMatch(html,/class="hero-copy"|class="hero-photo"|class="campaign-ribbon"/);assert.match(html,/data-banner-slot="after_categories"/);
+ assert.equal((await request(app).get('/api/store/config')).body.banners.length,0);const html=(await request(app).get('/en/')).text;assert.match(html,/hero-rose-1536\.webp/);assert.doesNotMatch(html,/class="hero-copy"|class="hero-photo"|class="campaign-ribbon"/);assert.match(html,/data-banner-slot="after_categories"/);
  assert.equal((await request(app).get('/api/manage/content/banners').set(admin)).body.items.length,2);
  assert.equal((await request(app).get('/en/?content_admin=1')).text.includes('name="robots" content="noindex,nofollow"'),true);
  const removed=await request(app).delete('/api/manage/content/banners/'+second).set(admin).send({revision});assert.equal(removed.status,200);

@@ -11,7 +11,30 @@ export function bannerLink(value, lang) {
     if (/\.html$/.test(url.pathname)) url.searchParams.set('lang', lang);
     return url.pathname + url.search + url.hash;
 }
+export const roseBanner = {
+    placement:'hero', fit:'cover', link_url:'/en/categories/new-arrivals',
+    title_en:'New in beauty', title_ar:'جديد عالم الجمال',
+    image_alt_en:'Berry lipstick, a pink blush compact and a serum bottle in soft sunlight.',
+    image_alt_ar:'أحمر شفاه بلون التوت وبلاشر وردي وعبوة سيروم تحت ضوء الشمس.',
+    image_url:'/assets/images/hero-rose-1536.webp',image_width:1536,image_height:1024,
+    seo_description_en:'Explore new makeup, skincare and personal care at Mikyaj Kuwait. Free delivery on orders of 25 KWD and above.',
+    seo_description_ar:'اكتشفي جديد المكياج والعناية بالبشرة والعناية الشخصية في مكياج الكويت. توصيل مجاني للطلبات بقيمة 25 د.ك وأكثر.'
+};
+function roseHero(banner,lang,preview) {
+    const ar=lang==='ar', t=(en,arabic)=>ar?arabic:en;
+    const headline=banner['title_'+lang]||roseBanner['title_'+lang];
+    const copy=headline===roseBanner.title_en?'New in <em>beauty</em>':esc(headline);
+    const arrivals=banner.link_url===roseBanner.link_url;
+    const content=`<div class="rose-copy">
+      <span class="rose-label">${t('Mikyaj Kuwait','مكياج الكويت')}</span>
+      <h1>${copy}</h1>
+      <p>${t('Discover the latest lip colours, skincare and everyday essentials in our shop.','اكتشفي أحدث ألوان الشفاه ومنتجات العناية بالبشرة واختياراتك اليومية في متجرنا.')}</p>
+      <span class="rose-cta">${arrivals?t('Shop new arrivals','تسوّقي أحدث المنتجات'):t('Shop now','تسوّقي الآن')} <span aria-hidden="true">${ar?'←':'→'}</span></span>
+    </div><img width="1536" height="1024" fetchpriority="high" src="${roseBanner.image_url}" srcset="/assets/images/hero-rose-600.webp 600w, /assets/images/hero-rose-1000.webp 1000w, ${roseBanner.image_url} 1536w" sizes="(max-width:680px) 100vw, (max-width:1360px) 54vw, 700px" alt="${esc(banner['image_alt_'+lang])}">`;
+    return `<section class="rose-hero" dir="${ar?'rtl':'ltr'}" ${banner.id?'data-banner-id="'+esc(banner.id)+'"':''}>${preview?'<div>'+content+'</div>':'<a href="'+esc(bannerLink(banner.link_url,lang))+'">'+content+'</a>'}</section>`;
+}
 export function bannerMarkup(banner, lang = 'ar', { preview = false, responsiveImages = [] } = {}) {
+    if(banner.placement==='hero' && banner.image_url===roseBanner.image_url)return roseHero(banner,lang,preview);
     const title = banner['title_' + lang] || '', alt = banner['image_alt_' + lang] || title || 'Mikyaj Kuwait';
     const description = banner['seo_description_' + lang] || '';
     const hero = banner.placement === 'hero', source = banner.image_url;

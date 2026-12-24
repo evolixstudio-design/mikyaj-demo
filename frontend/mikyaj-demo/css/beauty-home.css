@@ -1,0 +1,68 @@
+/* Mikyaj's bilingual home campaign and category index */
+.rose-hero,.beauty-home{--wine:#6c3847;--ivory:#fbf8f5;--headline:Georgia,'Times New Roman',serif;--text:#39262b}
+.rose-hero[dir=rtl],.beauty-home[dir=rtl]{--headline:Tahoma,Arial,sans-serif}
+body[data-page=home] .header-main .wordmark{color:var(--brand)}
+body[data-page=home] .delivery-area-bar{background:#fbf8f5}
+body[data-page=home] .delivery-area-bar .phone-highlight{background:none;border:0;color:var(--brand)!important;min-height:36px;padding:0}
+body[data-page=home] .delivery-area-bar>.container{padding-block:0;min-height:44px}
+body[data-page=home] .delivery-selector{min-height:44px}
+body[data-page=home] .header-actions button{min-height:44px}
+.rose-hero{margin-block:20px 0;overflow:hidden;container-type:inline-size}
+.rose-hero>:is(a,div){display:grid;grid-template-columns:46% 54%;align-items:stretch;background:linear-gradient(118deg,#faf2ee,#efd1c8);text-decoration:none;color:var(--text)}
+.rose-hero>a:hover,.beauty-home .editorial-card:hover{text-decoration:none}
+body[data-page=home]:lang(ar) .site-header :is(.delivery-area-bar,.desktop-nav,.search-box){direction:rtl}
+body[data-page=home]:lang(ar) .site-header input[type=search]{text-align:right}
+.rose-hero>a:focus-visible{outline-offset:-4px}
+.rose-hero .rose-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:3.2cqw 5cqw}
+.rose-hero img{width:100%;height:100%;object-fit:cover;aspect-ratio:3/2}
+.rose-hero .rose-label{display:flex;align-items:center;gap:14px;font:600 clamp(10px,.92cqw,13px)/1.5 Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine)}
+.rose-label::before{content:"";width:32px;height:1px;background:currentColor}
+.rose-hero h1{font:400 clamp(42px,6.65cqw,92px)/.97 var(--headline);letter-spacing:-.052em;margin-block:1.6cqw}
+.rose-hero h1 em{display:block;font-weight:400;color:var(--wine)}
+.rose-hero p{font-size:clamp(14px,1.34cqw,18px);line-height:1.6;max-width:34ch;color:#5c4248}
+.rose-hero .rose-cta{display:inline-flex;gap:22px;align-items:center;min-height:46px;background:var(--wine);padding:11px 23px;border-radius:4px;color:#fff;margin-top:2.1cqw;font-size:14px;font-weight:600}
+.rose-hero a:hover .rose-cta{background:#4b2230}
+.rose-cta span{font-size:21px;line-height:1}
+.rose-hero[dir=rtl] h1{line-height:1.36;font-size:5.4cqw;font-weight:600}
+.rose-hero[dir=rtl] :is(h1,.rose-label),.beauty-home[dir=rtl] :is(h2,h3,.eyebrow){letter-spacing:normal}
+.beauty-home .section-head h2,.beauty-home .editorial-card h3{font:400 clamp(27px,2.65vw,40px)/1.25 var(--headline);color:var(--text);letter-spacing:-.032em}
+.beauty-home[dir=rtl] .section-head h2,.beauty-home[dir=rtl] .editorial-card h3{font-weight:600;font-size:clamp(22px,2.1vw,32px);line-height:1.55;letter-spacing:0}
+.beauty-home .section-head{align-items:center}
+.beauty-home .section-head :is(.section-link,.text-button){display:inline-flex;align-items:center;color:var(--wine);min-height:44px;border:none;font-size:14px;text-decoration:underline;text-underline-offset:5px}
+.beauty-home .beauty-departments{padding-block:34px 46px}
+.beauty-home #homeCategories{grid-template-columns:repeat(8,minmax(0,1fr));gap:24px 16px}
+.beauty-home #homeCategories .category-tile{gap:13px;padding:0;color:var(--text)}
+.beauty-home #homeCategories img{object-fit:cover;border-radius:50%;background:var(--ivory);transition:transform .25s ease;border:0}
+.beauty-home #homeCategories a:hover img{transform:translateY(-4px)}
+.beauty-home .category-badge{background:#f8e8e6;color:var(--wine);border:0}
+.beauty-home #homeBrands{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.beauty-home #homeBrands .brand-tile{background:white;border:none;border-radius:0;padding:14px}
+.beauty-home .editorial-card{border-radius:0;background:var(--ivory)}
+.beauty-home .editorial-card:last-child{background:#f8e8e6}
+.beauty-home .editorial-card h3{font-size:clamp(23px,2.2vw,32px)}
+.beauty-home .prices,.beauty-home .wordmark{direction:ltr}
+@media(max-width:1050px){.beauty-home #homeCategories{grid-template-columns:repeat(4,minmax(0,1fr))}.beauty-home #homeCategories img{max-width:148px}}
+@container(max-width:665px){
+ .rose-hero>:is(div,a){display:flex;flex-direction:column-reverse}
+ .rose-hero img{height:auto;aspect-ratio:1.65;object-position:50% 12%}
+ .rose-hero .rose-copy{align-items:center;text-align:center;padding:20px 16px 24px}
+ .rose-hero .rose-label{display:none}
+ .rose-hero h1{font-size:clamp(36px,10.5cqw,49px);margin:0 0 10px;line-height:1.12}
+ .rose-hero h1 em{display:inline}
+ .rose-hero[dir=rtl] h1{font-size:clamp(26px,7.9cqw,40px);margin-bottom:6px}
+ .rose-hero p{font-size:14px;line-height:1.5;max-width:38ch}
+ .rose-hero .rose-cta{margin-top:15px;min-height:44px;padding:9px 20px}
+}
+@media(max-width:767px){
+ .rose-hero{margin:12px 0 0}
+ .beauty-home .beauty-departments{padding-block:20px 28px}
+ .beauty-home #homeCategories{gap:18px 9px}
+ .beauty-home #homeCategories .category-tile{gap:7px}
+ .beauty-home #homeCategories .category-tile>span{font-size:12px;line-height:1.36;overflow-wrap:anywhere}
+ .beauty-home .section-head{margin-bottom:12px;gap:9px;flex-wrap:wrap}
+ .beauty-home .section-head h2{font-size:clamp(22px,6vw,28px)}
+ .beauty-home .section-head :is(.section-link,.text-button){font-size:12px;padding:0}
+ .beauty-home #homeBrands{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .beauty-home .editorial-card>div{padding:18px}
+ .beauty-home .section{padding-block:20px}
+}

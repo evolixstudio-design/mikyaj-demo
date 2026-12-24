@@ -13,13 +13,13 @@ router.get('/', async (req, res) => {
     if (parsedLimit > 100) parsedLimit = 100;
 
     let query = `
-      SELECT o.id, o.order_number, o.customer_name, o.customer_phone, o.customer_email, 
+      SELECT o.id, o.order_number, w.reference AS whatsapp_reference, o.customer_name, o.customer_phone, o.customer_email,
              o.total_amount, o.payment_method, o.currency, o.status, o.created_at, o.updated_at,
              o.delivery_estimated_from,o.delivery_estimated_to,
              (SELECT COUNT(*)::int FROM order_items oi WHERE oi.order_id=o.id) AS item_count,
              (SELECT COALESCE(json_agg(preview),'[]'::json) FROM (SELECT oi.product_id,oi.quantity,COALESCE(NULLIF(oi.product_name_en,''),p.name_en) AS product_name_en,oi.product_name_ar,oi.variant_name_en,oi.variant_name_ar,p.slug AS product_slug,(p.status='ACTIVE' AND p.deleted_at IS NULL) AS product_live,COALESCE(oi.product_image_url,v.image_url,(SELECT pi.cloudinary_url FROM product_images pi WHERE pi.product_id=p.id AND pi.cloudinary_url IS NOT NULL ORDER BY image_order,pi.id LIMIT 1)) AS image_url FROM order_items oi JOIN products p ON p.id=oi.product_id LEFT JOIN product_variants v ON v.id=oi.variant_id WHERE oi.order_id=o.id ORDER BY oi.id LIMIT 3) preview) AS items,
-             CASE WHEN o.payment_method='COD' THEN CASE WHEN EXISTS(SELECT 1 FROM cash_transactions ct WHERE ct.order_id=o.id AND ct.kind='COLLECTION') THEN 'COLLECTED' ELSE 'UNPAID' END ELSE (SELECT p.status FROM payments p WHERE p.order_id=o.id ORDER BY p.id DESC LIMIT 1) END as payment_status
-      FROM orders o
+             CASE WHEN o.payment_method='WHATSAPP' THEN 'EXTERNAL' WHEN o.payment_method='COD' THEN CASE WHEN EXISTS(SELECT 1 FROM cash_transactions ct WHERE ct.order_id=o.id AND ct.kind='COLLECTION') THEN 'COLLECTED' ELSE 'UNPAID' END ELSE (SELECT p.status FROM payments p WHERE p.order_id=o.id ORDER BY p.id DESC LIMIT 1) END as payment_status
+      FROM orders o LEFT JOIN whatsapp_requests w ON w.order_id=o.id
       WHERE 1=1
     `;
     const params = [];
@@ -32,13 +32,14 @@ router.get('/', async (req, res) => {
 
     if (payment_status) {
       // payment status is determined by the most recent payment attempt
-      query += ` AND CASE WHEN o.payment_method='COD' THEN CASE WHEN EXISTS(SELECT 1 FROM cash_transactions ct WHERE ct.order_id=o.id AND ct.kind='COLLECTION') THEN 'COLLECTED' ELSE 'UNPAID' END ELSE (SELECT p.status FROM payments p WHERE p.order_id=o.id ORDER BY p.id DESC LIMIT 1) END = $${paramIndex++}`;
+      query += ` AND CASE WHEN o.payment_method='WHATSAPP' THEN 'EXTERNAL' WHEN o.payment_method='COD' THEN CASE WHEN EXISTS(SELECT 1 FROM cash_transactions ct WHERE ct.order_id=o.id AND ct.kind='COLLECTION') THEN 'COLLECTED' ELSE 'UNPAID' END ELSE (SELECT p.status FROM payments p WHERE p.order_id=o.id ORDER BY p.id DESC LIMIT 1) END = $${paramIndex++}`;
       params.push(payment_status);
     }
 
     if (search) {
       query += ` AND (
         o.order_number ILIKE $${paramIndex} OR 
+        w.reference ILIKE $${paramIndex} OR
         o.customer_name ILIKE $${paramIndex} OR 
         o.customer_phone ILIKE $${paramIndex} OR 
         o.customer_email ILIKE $${paramIndex}
@@ -111,7 +112,7 @@ router.get('/:orderNumber', async (req, res) => {
     const { orderNumber } = req.params;
 
     const { rows: orderRows } = await pool.query(`
-      SELECT o.id, o.order_number, o.customer_name, o.customer_phone, o.customer_address, o.customer_email,
+      SELECT o.id, o.order_number, (SELECT reference FROM whatsapp_requests WHERE order_id=o.id) AS whatsapp_reference, o.customer_name, o.customer_phone, o.customer_address, o.customer_email,
              o.total_amount, o.subtotal, o.delivery_fee, o.discount_amount, o.discount_details, o.tax_amount, o.tax_details, o.delivery_estimated_from,o.delivery_estimated_to, o.payment_method, o.currency, o.status, o.created_at, o.updated_at
       FROM orders o
       WHERE o.order_number = $1
@@ -140,14 +141,14 @@ router.get('/:orderNumber', async (req, res) => {
     `, [order.id]);
 
     // Computed payment status
-    let paymentStatus = 'UNKNOWN';
+    let paymentStatus = order.payment_method==='WHATSAPP'?'EXTERNAL':'UNKNOWN';
     if (paymentRows.length > 0) {
        paymentStatus = paymentRows[0].status; // authoritative based on most recent
     }
 
     // Consistency check
     let consistency = null;
-    if (order.payment_method !== 'COD' && order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELLED' && paymentStatus !== 'SUCCESS' && paymentStatus !== 'PAID') {
+    if (!['COD','WHATSAPP'].includes(order.payment_method) && order.status !== 'PENDING_PAYMENT' && order.status !== 'CANCELLED' && paymentStatus !== 'SUCCESS' && paymentStatus !== 'PAID') {
       consistency = {
         status: 'WARNING',
         code: 'ORDER_PAYMENT_STATE_REQUIRES_REVIEW',
@@ -173,6 +174,7 @@ router.get('/:orderNumber', async (req, res) => {
     res.json({
       order: {
         order_number: order.order_number,
+        whatsapp_reference: order.whatsapp_reference,
         status: order.status,
         payment_method: order.payment_method,
         customer_name: order.customer_name,

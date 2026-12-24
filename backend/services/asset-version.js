@@ -5,5 +5,5 @@ for(const directory of ['js','css'])include(path.resolve(__dirname,'../../fronte
 const artwork=path.resolve(__dirname,'../../frontend/mikyaj-demo/assets/images/taxonomy');
 if(fs.existsSync(artwork))for(const file of fs.readdirSync(artwork).sort())if(/\.webp$/.test(file))hash.update(file).update(fs.readFileSync(path.join(artwork,file)));
 const heroArtwork=path.resolve(__dirname,'../../frontend/mikyaj-demo/assets/images');
-for(const file of fs.readdirSync(heroArtwork).sort())if(/^hero-welcome-\d+\.webp$/.test(file))hash.update(file).update(fs.readFileSync(path.join(heroArtwork,file)));
+for(const file of fs.readdirSync(heroArtwork).sort())if(/^hero-(?:welcome|rose)-\d+\.webp$/.test(file))hash.update(file).update(fs.readFileSync(path.join(heroArtwork,file)));
 module.exports=hash.digest('hex').slice(0,16);

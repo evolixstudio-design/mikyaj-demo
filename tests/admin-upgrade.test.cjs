@@ -35,7 +35,7 @@ test('discounts use integer fils, usage reservations and expiry, with free deliv
  const quote=await request(app).post('/api/store/quote').send({items:[{productId:1,qty:1}],area:'Kuwait City',discount_code:'TEST10'});assert.equal(quote.body.total,'3.700');
  const b=checkout(1,1,{discount_code:'TEST10'}),order=await request(app).post('/api/checkout').send(b);assert.equal(order.status,201,JSON.stringify(order.body));assert.equal((await request(app).post('/api/checkout').send(b)).status,201);assert.equal((await request(app).post('/api/checkout').send(checkout(1,1,{discount_code:'TEST10'}))).status,400);
  await request(app).post('/api/admin/orders/'+order.body.order.order_number+'/cancel').set(admin).send({reason:'Restore discount reservation'});
- assert.equal((await request(app).post('/api/store/quote').send({items:[{productId:3,qty:2}],area:'Kuwait City',discount_code:'TEST10'})).body.total,'9.000');
+ assert.equal((await request(app).post('/api/store/quote').send({items:[{productId:3,qty:5}],area:'Kuwait City',discount_code:'TEST10'})).body.total,'22.500');
  await request(app).patch('/api/manage/discounts/'+created.body.id).set(admin).send({active:false});
  const bx=await request(app).post('/api/manage/discounts').set(admin).send({title:'Buy one get one',type:'BXGY',method:'AUTOMATIC',value_type:'PERCENT',value:100,buy_quantity:1,get_quantity:1,target:'ALL',get_target:'ALL'});assert.equal(bx.status,200);
  const q=await request(app).post('/api/store/quote').send({items:[{productId:1,qty:2}],area:'Kuwait City'});assert.equal(q.body.discount_amount,'3.000');assert.equal(q.body.total,'4.000');await request(app).patch('/api/manage/discounts/'+bx.body.id).set(admin).send({active:false});
@@ -90,8 +90,8 @@ test('content, private product fields, tax and analytics are backed by real sett
  assert.equal((await request(app).get('/api/manage/products?search=lip').set(admin)).status,200);
  const homeSaved=await request(app).put('/api/manage/content/home').set(admin).send({title_en:'A <safe> headline',button_url:'/shop.html',show_categories:false});assert.equal(homeSaved.status,200);
  const home=(await request(app).get('/api/manage/content/home').set(admin)).body;assert.equal(home.show_categories,false);assert.equal(home.title_en,'A <safe> headline');
- // Legacy text settings stay editable through the API; the image-only hero is now managed in Banners.
- const html=await request(app).get('/en/');assert.match(html.text,/hero-welcome-1600\.webp/);assert.doesNotMatch(html.text,/class="hero-copy"|A &lt;safe&gt; headline/);
+ // Legacy text settings stay editable through the API; the hero is now managed in Banners.
+ const html=await request(app).get('/en/');assert.match(html.text,/hero-rose-1536\.webp/);assert.doesNotMatch(html.text,/class="hero-copy"|A &lt;safe&gt; headline/);
  assert.equal((await request(app).put('/api/manage/content/home').set(admin).send({title_en:'Bad link',button_url:'javascript:alert(1)'})).status,400);
  await request(app).put('/api/manage/settings/product-fields').set(admin).send({definitions:[{key:'finish',type:'text',label_en:'Finish',label_ar:'اللمسة',visible:true},{key:'internal',type:'text',label_en:'Internal',visible:false}]});
  await fixture.db.query('UPDATE products SET custom_fields=$1 WHERE id=1',[{finish:'Matte',internal:'Private note'}]);const p=(await request(app).get('/api/products/rose-lipstick')).body.product;assert.equal(p.custom_fields,undefined);assert.deepEqual(p.custom_field_display.map(f=>f.value),['Matte']);

@@ -7,6 +7,7 @@ const error = (message, status=400) => Object.assign(new Error(message), {status
 const previewDirectory = path.resolve(__dirname, '../../.local-test-data/media');
 function validateUrl(value) {
   if (!value) return null;
+  if (value === '/assets/images/hero-rose-1536.webp') return value;
   if (/^\/assets\/images\/taxonomy\/(?:category|brand)-[a-z0-9-]+\.webp$/.test(value) && require('node:fs').existsSync(path.resolve(__dirname,'../../frontend/mikyaj-demo'+value))) return value;
   if (process.env.NODE_ENV === 'test' && /^\/__preview\/media\/[a-f0-9-]{36}\.webp$/.test(value)) return value;
   let url; try { url=new URL(value); } catch { throw error('Upload an image or use a valid image storage URL.'); }
